@@ -270,7 +270,6 @@ import com.metrolist.shared.utils.OsUtil
 import com.metrolist.shared.utils.PortableMode
 import com.metrolist.shared.utils.XdgUtils
 import com.metrolist.shared.utils.isCrashReportingAvailable
-import com.metrolist.shared.utils.isWindowsArm64
 import com.metrolist.shared.youtube.di.sharedModule
 import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
 import dev.nucleusframework.core.runtime.NucleusApp
@@ -1398,7 +1397,7 @@ private fun runDesktopApp(args: Array<String>) {
         SkiaCacheCleaner.initialize()
         NativeMemoryTrimmer.initialize()
         applicationScope.launch(Dispatchers.IO) {
-            if (isWindowsArm64) delay(2_500L)
+            if (OsUtil.isWindows) delay(2_500L)
             DesktopAutomaticBackupScheduler.start(applicationScope)
             launch {
                 try {
@@ -1473,7 +1472,7 @@ private fun runDesktopApp(args: Array<String>) {
                 }
             }
             startup.appFrame.await()
-            if (isWindowsArm64) delay(2_000L)
+            if (OsUtil.isWindows) delay(2_000L)
             if (!OsUtil.isMac) withContext(Dispatchers.IO) { DesktopUrlHandler.install() }
             DesktopUrlHandler.onUiReady()
         }
@@ -1911,7 +1910,7 @@ private fun runDesktopApp(args: Array<String>) {
             LaunchedEffect(awtFrame, taoWindow) {
                 ComposeTrayManager.attachWindow(windowState, awtFrame, taoWindow)
                 startup.appFrame.await()
-                if (isWindowsArm64) delay(2_000L)
+                if (OsUtil.isWindows) delay(2_000L)
                 TaskbarProgressManager.initialize(awtFrame)
             }
 

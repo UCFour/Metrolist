@@ -17,17 +17,17 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.storage.ResizableImageDiskCache
 import com.metrolist.shared.ui.utils.FilteredSkiaImageDecoder
 import com.metrolist.shared.utils.ArtworkSizingInterceptor
+import com.metrolist.shared.utils.OsUtil
 import com.metrolist.shared.utils.PortableMode
 import com.metrolist.shared.utils.XdgUtils
 import com.metrolist.shared.utils.evictArtworkCache
-import com.metrolist.shared.utils.isWindowsArm64
 import kotlinx.coroutines.Dispatchers
 import okio.Path.Companion.toPath
 import java.io.File
 
-private val MEMORY_CACHE_BYTES = if (isWindowsArm64) 48L * 1024 * 1024 else 8L * 1024 * 1024
-private val MAX_CONCURRENT_IMAGE_DECODES = if (isWindowsArm64) 4 else 2
-private val MAX_CONCURRENT_IMAGE_FETCHES = if (isWindowsArm64) 6 else 4
+private val MEMORY_CACHE_BYTES = if (OsUtil.isWindows) 48L * 1024 * 1024 else 8L * 1024 * 1024
+private val MAX_CONCURRENT_IMAGE_DECODES = if (OsUtil.isWindows) 4 else 2
+private val MAX_CONCURRENT_IMAGE_FETCHES = if (OsUtil.isWindows) 6 else 4
 
 object DesktopImageLoader {
     private var imageLoader: ImageLoader? = null

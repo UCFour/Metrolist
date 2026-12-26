@@ -4,15 +4,15 @@ import com.metrolist.desktop.state.app.AppState
 import com.metrolist.desktop.state.playback.PlayerState
 import com.metrolist.shared.ui.components.clearLiquidBackgroundArtCache
 import com.metrolist.shared.ui.player.clearFullscreenArtworkBleedCache
-import com.metrolist.shared.utils.isWindowsArm64
+import com.metrolist.shared.utils.OsUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import org.jetbrains.skia.Graphics
 
 object SkiaCacheCleaner {
-    private val rasterResourceCacheLimitBytes = if (isWindowsArm64) 64 * 1024 * 1024 else 8 * 1024 * 1024
-    private val fontCacheLimitBytes = if (isWindowsArm64) 16 * 1024 * 1024 else 2 * 1024 * 1024
+    private val rasterResourceCacheLimitBytes = if (OsUtil.isWindows) 64 * 1024 * 1024 else 8 * 1024 * 1024
+    private val fontCacheLimitBytes = if (OsUtil.isWindows) 16 * 1024 * 1024 else 2 * 1024 * 1024
     private var pendingPurgeCount = 0
 
     fun schedulePurge() {
@@ -32,13 +32,13 @@ object SkiaCacheCleaner {
 
     fun initialize() {
         Graphics.resourceCacheTotalLimit =
-            if (isWindowsArm64) {
+            if (OsUtil.isWindows) {
                 maxOf(Graphics.resourceCacheTotalLimit, rasterResourceCacheLimitBytes)
             } else {
                 minOf(Graphics.resourceCacheTotalLimit, rasterResourceCacheLimitBytes)
             }
         Graphics.fontCacheLimit =
-            if (isWindowsArm64) {
+            if (OsUtil.isWindows) {
                 maxOf(Graphics.fontCacheLimit, fontCacheLimitBytes)
             } else {
                 minOf(Graphics.fontCacheLimit, fontCacheLimitBytes)
@@ -63,7 +63,7 @@ object SkiaCacheCleaner {
                         return@collect
                     }
                 }
-                if (!isWindowsArm64) {
+                if (!OsUtil.isWindows) {
                     Graphics.purgeResourceCache()
                 }
             }

@@ -4,7 +4,6 @@ package com.metrolist.desktop.utils
 
 import com.metrolist.desktop.state.app.AppState
 import com.metrolist.desktop.state.playback.PlayerState
-import com.metrolist.shared.utils.isWindowsArm64
 import com.sun.jna.Library
 import com.sun.jna.Native
 import com.sun.jna.NativeLong
@@ -93,8 +92,8 @@ object NativeMemoryTrimmer {
     }
 
     fun initialize() {
-        // Windows ARM64 uses G1GC on 8GB RAM; skip periodic System.gc()/_heapmin() churn mid-scroll.
-        if (isWindowsArm64) return
+        // Windows uses G1GC; skip periodic System.gc()/_heapmin() churn mid-scroll.
+        if (Platform.isWindows()) return
         AppState.scope.launch {
             delay(STARTUP_SETTLE_DELAY_MS.milliseconds)
             schedule()

@@ -120,11 +120,10 @@ version = appVersion
 val linuxAppId = if (Regex("""\+[0-9a-f]{7,}$""").containsMatchIn(appVersion)) "com.metrolist.desktop.nightly" else "com.metrolist.desktop"
 extra["linuxAppId"] = linuxAppId
 
-val isWindowsArm64 = currentOperatingSystem.isWindows && isArm64
 val desktopMemoryJvmArgs =
-    if (isWindowsArm64) {
-        // Surface Pro X / Windows ARM64 (8-core, 8GB RAM, HiDPI): G1GC + C2 JIT + 128m CodeCache
-        // avoids SerialGC MaxNewSize=8m churn and 12m CodeCache full-GC stalls (up to 139ms each).
+    if (currentOperatingSystem.isWindows) {
+        // Windows (x64 & ARM64): G1GC + C2 JIT + 128m CodeCache avoids SerialGC MaxNewSize=8m
+        // churn and 12m CodeCache full-GC stalls (up to 139ms each).
         listOf(
             "-XX:MaxDirectMemorySize=128m",
             "-Xms64m",
@@ -995,8 +994,8 @@ afterEvaluate {
                 buildList {
                     add("-Dmetrolist.cds.cache=$cdsCache")
                     add("-Xshare:auto")
-                    // Skip per-boot CRC32 archive verification on Windows ARM64 to cut cold-start latency.
-                    if (!isWindowsArm64) add("-XX:+VerifySharedSpaces")
+                    // Skip per-boot CRC32 archive verification on Windows to cut cold-start latency.
+                    if (platform != "win") add("-XX:+VerifySharedSpaces")
                     add("-XX:+AutoCreateSharedArchive")
                 },
             )
