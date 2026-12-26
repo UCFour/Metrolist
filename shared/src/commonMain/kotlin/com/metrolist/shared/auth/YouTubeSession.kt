@@ -1,6 +1,7 @@
 package com.metrolist.shared.auth
 
 import com.metrolist.innertubex.InnerTube
+import com.metrolist.innertubex.utils.sanitizeCookieString
 import com.metrolist.shared.api.MusicMembership
 import com.metrolist.shared.constants.DelegatedSessionDataSyncIdKey
 import com.metrolist.shared.constants.DelegatedSessionIdKey
@@ -82,7 +83,21 @@ internal fun invalidateYouTubeSession(innerTube: InnerTube) {
 internal fun invalidateYouTubeSessionIfCurrent(
     innerTube: InnerTube,
     expectedSession: InnerTube.SessionSnapshot,
-): Boolean = innerTube.clearSessionIfMatches(expectedSession)
+): Boolean {
+    if (!innerTube.clearSessionIfMatches(expectedSession)) return false
+    val expectedCookie = expectedSession.cookie?.takeIf(String::isNotBlank)?.let(::sanitizeCookieString)
+    val storedCookie = Settings.shared.innerTubeCookie.takeIf(String::isNotBlank)?.let(::sanitizeCookieString)
+    // Clear persisted credentials only when they still match the rejected session so a concurrent login is preserved.
+    if (expectedCookie != null &&
+        storedCookie == expectedCookie &&
+        Settings.shared.innerTubeAuthUser == expectedSession.authUser
+    ) {
+        YouTubeSyncState.clear()
+        clearStoredYouTubeSession()
+        LibraryDeletionTracker.clear()
+    }
+    return true
+}
 
 private fun clearStoredYouTubeSession() {
     YtLogger
