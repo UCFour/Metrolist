@@ -25,7 +25,10 @@ import coil3.compose.rememberAsyncImagePainter
 import coil3.compose.rememberConstraintsSizeResolver
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import coil3.size.Precision
 import coil3.size.Scale
+import coil3.size.Size
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.player.ShareMiniPlayerArtwork
 import com.metrolist.shared.utils.isDesktop
 import com.metrolist.shared.utils.rememberCachedArtworkPreview
@@ -45,19 +48,26 @@ fun AsyncImage(
     onImageLoaded: ((Boolean) -> Unit)? = null,
 ) {
     val context = LocalPlatformContext.current
+    val lowPowerMode = Settings.shared.isLowPowerModeActive
     val sizeResolver = rememberConstraintsSizeResolver()
     val preview = rememberCachedArtworkPreview(url, previewUrl)
     val decodeScale = if (contentScale == ContentScale.Fit || contentScale == ContentScale.Inside) Scale.FIT else Scale.FILL
     val request =
-        remember(url, context, sizeResolver, decodeScale, preview) {
+        remember(url, context, sizeResolver, decodeScale, preview, lowPowerMode) {
             ImageRequest
                 .Builder(context)
                 .data(url)
                 .placeholderMemoryCacheKey(preview?.first)
                 .error(preview?.second?.image)
-                .size(sizeResolver)
-                .scale(decodeScale)
-                .crossfade(true)
+                .apply {
+                    if (lowPowerMode) {
+                        size(Size(256, 256))
+                        precision(Precision.INEXACT)
+                    } else {
+                        size(sizeResolver)
+                    }
+                }.scale(decodeScale)
+                .crossfade(!lowPowerMode)
                 .build()
         }
     val painter =
@@ -65,7 +75,8 @@ fun AsyncImage(
             model = request,
             contentScale = contentScale,
             // A cached cover can be several times larger than its slot, and Low skips mipmaps on Skia.
-            filterQuality = FilterQuality.Medium,
+            // In low-power mode artwork is already capped to 256px, so Low avoids extra GPU filtering cost.
+            filterQuality = if (lowPowerMode) FilterQuality.Low else FilterQuality.Medium,
         )
     ShareMiniPlayerArtwork(url, painter)
     if (onImageLoaded != null) {
@@ -144,7 +155,7 @@ private fun AsyncImagePlaceholderOverlay(
     } else {
         ImageLoadingPlaceholder(
             modifier = Modifier.fillMaxSize(),
-            animated = state is AsyncImagePainter.State.Loading,
+            animated = !Settings.shared.isLowPowerModeActive && state is AsyncImagePainter.State.Loading,
         )
     }
 }

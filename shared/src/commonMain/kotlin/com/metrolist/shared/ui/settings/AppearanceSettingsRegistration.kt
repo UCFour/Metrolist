@@ -360,6 +360,12 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                     host.onSettingChanged(SettingsChangeEffect.RESTART, null)
                 }
                 switch(
+                    id = "desktopLowPowerMode",
+                    title = stringResource(Res.string.settings_desktop_low_power_mode),
+                    description = stringResource(Res.string.settings_desktop_low_power_mode_description),
+                    checked = settings.desktopLowPowerMode,
+                ) { settings.desktopLowPowerMode = it }
+                switch(
                     id = "minimizeToTrayOnClose",
                     title = stringResource(Res.string.desktop_minimize_to_tray),
                     description = stringResource(Res.string.desktop_minimize_to_tray_desc),

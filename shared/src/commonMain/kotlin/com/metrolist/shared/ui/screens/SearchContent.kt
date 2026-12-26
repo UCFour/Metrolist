@@ -474,7 +474,11 @@ private fun SearchEmptyState(
                                 horizontalArrangement = Arrangement.spacedBy(if (isWide) 16.dp else 12.dp),
                                 contentPadding = PaddingValues(horizontal = 16.dp),
                             ) {
-                                items(recentSearchItems.take(10), key = { it.id }) { item ->
+                                items(
+                                    recentSearchItems.take(10),
+                                    key = { it.id },
+                                    contentType = { "recent_search" },
+                                ) { item ->
                                     RecentSearchItemCard(
                                         item = item,
                                         text = text,
@@ -763,7 +767,11 @@ private fun SearchSuggestionsList(
                     )
                 }
             }
-            itemsIndexed(querySuggestions, key = { index, suggestion -> "${suggestion}_$index" }) { index, suggestion ->
+            itemsIndexed(
+                querySuggestions,
+                key = { index, suggestion -> "${suggestion}_$index" },
+                contentType = { _, _ -> "suggestion" },
+            ) { index, suggestion ->
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                     Box(Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth()) {
                         SearchSuggestionRow(
@@ -794,7 +802,11 @@ private fun SearchSuggestionsList(
                     )
                 }
             }
-            itemsIndexed(recommendedItems, key = { index, item -> "${item.id}_$index" }) { index, item ->
+            itemsIndexed(
+                recommendedItems,
+                key = { index, item -> "${item.id}_$index" },
+                contentType = { _, item -> item::class.simpleName },
+            ) { index, item ->
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                     Box(Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth()) {
                         SearchRecommendationRow(

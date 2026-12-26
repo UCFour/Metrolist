@@ -473,13 +473,22 @@ fun LazyListScope.renderHomeShelves(
             }
         }
         if (shelf.style == HomeShelfStyle.SONG_LIST && !shelf.items.isVideoShelf()) {
+            val lowPower = Settings.shared.isLowPowerModeActive
             item(key = shelf.key, contentType = "home_list_header") {
                 Box(
-                    Modifier.fillMaxWidth().animateItem(
-                        fadeInSpec = itemFadeInSpec ?: MaterialTheme.motionScheme.defaultEffectsSpec(),
-                        placementSpec = itemPlacementSpec ?: MaterialTheme.motionScheme.defaultSpatialSpec(),
-                        fadeOutSpec = itemFadeOutSpec ?: MaterialTheme.motionScheme.fastEffectsSpec(),
-                    ),
+                    Modifier
+                        .fillMaxWidth()
+                        .then(
+                            if (lowPower) {
+                                Modifier
+                            } else {
+                                Modifier.animateItem(
+                                    fadeInSpec = itemFadeInSpec ?: MaterialTheme.motionScheme.defaultEffectsSpec(),
+                                    placementSpec = itemPlacementSpec ?: MaterialTheme.motionScheme.defaultSpatialSpec(),
+                                    fadeOutSpec = itemFadeOutSpec ?: MaterialTheme.motionScheme.fastEffectsSpec(),
+                                )
+                            },
+                        ),
                     contentAlignment = Alignment.TopCenter,
                 ) {
                     Box(Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth()) {
@@ -505,10 +514,16 @@ fun LazyListScope.renderHomeShelves(
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .animateItem(
-                            fadeInSpec = itemFadeInSpec ?: MaterialTheme.motionScheme.defaultEffectsSpec(),
-                            placementSpec = itemPlacementSpec ?: MaterialTheme.motionScheme.defaultSpatialSpec(),
-                            fadeOutSpec = itemFadeOutSpec ?: MaterialTheme.motionScheme.fastEffectsSpec(),
+                        .then(
+                            if (lowPower) {
+                                Modifier
+                            } else {
+                                Modifier.animateItem(
+                                    fadeInSpec = itemFadeInSpec ?: MaterialTheme.motionScheme.defaultEffectsSpec(),
+                                    placementSpec = itemPlacementSpec ?: MaterialTheme.motionScheme.defaultSpatialSpec(),
+                                    fadeOutSpec = itemFadeOutSpec ?: MaterialTheme.motionScheme.fastEffectsSpec(),
+                                )
+                            },
                         ).padding(bottom = if (index == shelf.items.lastIndex) 16.dp else 0.dp),
                     contentAlignment = Alignment.TopCenter,
                 ) {
@@ -532,10 +547,16 @@ fun LazyListScope.renderHomeShelves(
             Box(
                 modifier =
                     Modifier
-                        .animateItem(
-                            fadeInSpec = itemFadeInSpec ?: MaterialTheme.motionScheme.defaultEffectsSpec(),
-                            placementSpec = itemPlacementSpec ?: MaterialTheme.motionScheme.defaultSpatialSpec(),
-                            fadeOutSpec = itemFadeOutSpec ?: MaterialTheme.motionScheme.fastEffectsSpec(),
+                        .then(
+                            if (Settings.shared.isLowPowerModeActive) {
+                                Modifier
+                            } else {
+                                Modifier.animateItem(
+                                    fadeInSpec = itemFadeInSpec ?: MaterialTheme.motionScheme.defaultEffectsSpec(),
+                                    placementSpec = itemPlacementSpec ?: MaterialTheme.motionScheme.defaultSpatialSpec(),
+                                    fadeOutSpec = itemFadeOutSpec ?: MaterialTheme.motionScheme.fastEffectsSpec(),
+                                )
+                            },
                         ).fillMaxWidth()
                         .padding(bottom = if (isWide) 24.dp else 16.dp),
                 contentAlignment = Alignment.TopCenter,
@@ -1099,7 +1120,11 @@ private fun HomeGallery(
                 contentPadding = contentPadding,
                 modifier = galleryModifier.carouselScroll(state, flingBehavior),
             ) {
-                items(pageCount, key = { page -> shelf.items[page * rows].homeKey(shelf.key, page * rows) }) { page ->
+                items(
+                    pageCount,
+                    key = { page -> shelf.items[page * rows].homeKey(shelf.key, page * rows) },
+                    contentType = { shelf.style },
+                ) { page ->
                     pageContent(page)
                 }
             }

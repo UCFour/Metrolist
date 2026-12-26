@@ -431,7 +431,7 @@ class ListenTogetherManager(
         startGuestRecoveryObserver()
         scope.launch {
             delay(500.milliseconds)
-            if (hasPersistedSession) connect()
+            if (Settings.shared.listenTogetherEnabled && hasPersistedSession) connect()
         }
     }
 

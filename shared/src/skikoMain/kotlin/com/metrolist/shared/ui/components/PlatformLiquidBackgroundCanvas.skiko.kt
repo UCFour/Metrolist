@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.skiaCanvas
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import coil3.toBitmap
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.utils.softwareRendering
 import com.metrolist.shared.utils.isDesktop
 import org.jetbrains.skia.FilterMode
@@ -253,8 +254,9 @@ private class LiquidRenderer : RememberObserver {
         val height = scope.size.height
         if (width <= 0f || height <= 0f) return
 
+        val useLightweightPath = softwareRendering || Settings.shared.isLowPowerModeActive
         // Software rasterisation runs the shader per window pixel (about 95 ms at 1080x720); the 128 px cache draws the same layers in about 3 ms.
-        if (!softwareRendering &&
+        if (!useLightweightPath &&
             activeSlot
                 .resolve(
                     activeArt,

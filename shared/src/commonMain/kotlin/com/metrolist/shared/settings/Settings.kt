@@ -84,6 +84,7 @@ import com.metrolist.shared.constants.DelegatedSessionDataSyncIdKey
 import com.metrolist.shared.constants.DelegatedSessionIdKey
 import com.metrolist.shared.constants.DeletedPlaylistIdsJsonKey
 import com.metrolist.shared.constants.DensityScaleKey
+import com.metrolist.shared.constants.DesktopLowPowerModeKey
 import com.metrolist.shared.constants.DesktopLyricsPaneWidthKey
 import com.metrolist.shared.constants.DesktopQueuePaneWidthKey
 import com.metrolist.shared.constants.DesktopRenderBackendKey
@@ -280,6 +281,8 @@ import com.metrolist.shared.model.SortDirection
 import com.metrolist.shared.playback.SleepTimerDefaults
 import com.metrolist.shared.remoteapi.DEFAULT_REMOTE_API_PORT
 import com.metrolist.shared.update.ReleaseVersion
+import com.metrolist.shared.utils.isDesktop
+import com.metrolist.shared.utils.isWindowsArm64
 import com.metrolist.shared.youtube.playback.PlaybackNetworkState
 import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
 import com.russhwolf.settings.get
@@ -431,7 +434,7 @@ class Settings(
     var iosCustomFontFile by preference(IosCustomFontFileKey, "")
     var iosCustomFontName by preference(IosCustomFontNameKey, "")
     var iosCustomFontRevision by preference(IosCustomFontRevisionKey, 0L)
-    var animatedGradient by preference(true)
+    var animatedGradient by preference(!isDesktop)
     var appIcon by preference(AppIconKey, "ORIGINAL")
     internal val hasSavedAppIcon: Boolean
         get() = settings.hasKey(AppIconKey)
@@ -460,7 +463,7 @@ class Settings(
     var pinMiniplayerOnHyprland by preference(PinMiniplayerOnHyprlandKey, false)
     var miniPlayerBackgroundStyle by preference("DEFAULT")
     var playerThumbnailStyle by preference(PlayerThumbnailStyle.COMPACT)
-    var castEnabled by preference(CastEnabledKey, true)
+    var castEnabled by preference(CastEnabledKey, !isDesktop)
     var castVolumeStep by preference(CastVolumeStepKey, 5)
     var showPlayerCastButton by preference(ShowPlayerCastButtonKey, true)
     var showPlayerCollapseButton by preference(ShowPlayerCollapseButtonKey, defaultShowPlayerCollapseButton)
@@ -917,7 +920,7 @@ class Settings(
     var pendingScrobblesJson by preference("[]")
     var corruptPendingScrobblesJson by preference("")
     var systemInDarkTheme by preference(false)
-    var listenTogetherEnabled by preference(ListenTogetherEnabledKey, true)
+    var listenTogetherEnabled by preference(ListenTogetherEnabledKey, !isWindowsArm64)
     var listenTogetherDesktopSession by preference("")
     var listenTogetherUsername by preference("")
     var listenTogetherServerUrl by preference(DEFAULT_LISTEN_TOGETHER_SERVER_URL)
@@ -966,6 +969,13 @@ class Settings(
     var devtoolsPlaybackClient by preference(DevtoolsPlaybackClientKey, "AUTO")
     var devtoolsBenchmarkClients by preference(DevtoolsBenchmarkClientsKey, "")
     var desktopRenderBackend by preference(DesktopRenderBackendKey, "AUTO")
+    var desktopLowPowerMode by preference(DesktopLowPowerModeKey, isWindowsArm64)
+
+    /** Runtime-only CLI override (`--perf-mode`) that never overwrites the saved profile. */
+    var forceLowPowerMode by mutableStateOf(false)
+
+    val isLowPowerModeActive: Boolean
+        get() = isDesktop && (forceLowPowerMode || desktopLowPowerMode)
 
     /** Disabling Devtools clears playback overrides because playback reads them even while Devtools are hidden. */
     fun setDevtoolsEnabled(enabled: Boolean) {
@@ -1699,6 +1709,7 @@ class Settings(
                     DevtoolsPlaybackClientKey,
                     DevtoolsBenchmarkClientsKey,
                     DesktopRenderBackendKey,
+                    DesktopLowPowerModeKey,
                     "playbackClientHealthJson",
                     "appleMusicArtistCacheJson",
                     LastFmArtistCacheJsonKey,
