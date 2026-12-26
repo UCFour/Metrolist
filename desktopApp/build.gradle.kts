@@ -122,32 +122,56 @@ extra["linuxAppId"] = linuxAppId
 
 val isWindowsArm64 = currentOperatingSystem.isWindows && isArm64
 val desktopMemoryJvmArgs =
-    listOf(
-        "-XX:MaxDirectMemorySize=64m",
-        // Give Windows ARM64 (8GB RAM) slightly more heap headroom to reduce SerialGC pauses during scrolling.
-        if (isWindowsArm64) "-Xms64m" else "-Xms16m",
-        if (isWindowsArm64) "-Xmx640m" else "-Xmx384m",
-        "-Xss512k",
-        "-XX:+UseSerialGC",
-        "-XX:NewRatio=5",
-        "-XX:MaxNewSize=8m",
-        "-XX:MinHeapFreeRatio=5",
-        "-XX:MaxHeapFreeRatio=12",
-        "-XX:MinMetaspaceFreeRatio=5",
-        "-XX:MaxMetaspaceFreeRatio=15",
-        "-XX:TieredStopAtLevel=1",
-        "-XX:CICompilerCount=1",
-        "-XX:InitialCodeCacheSize=2m",
-        "-XX:ReservedCodeCacheSize=12m",
-        "-XX:TrimNativeHeapInterval=5000",
-        "-XX:+UseCompactObjectHeaders",
-        "-Djdk.nio.maxCachedBufferSize=65536",
-        "-Dkotlinx.coroutines.scheduler.core.pool.size=4",
-        "-Dkotlinx.coroutines.io.parallelism=8",
-        "-Dskiko.gpu.resourceCacheLimit=32m",
-        "-Dorg.bytedeco.javacpp.maxPhysicalBytes=0",
-        "-Dorg.bytedeco.javacpp.maxBytes=0",
-    )
+    if (isWindowsArm64) {
+        // Surface Pro X / Windows ARM64 (8-core, 8GB RAM, HiDPI): G1GC + C2 JIT + 128m CodeCache
+        // avoids SerialGC MaxNewSize=8m churn and 12m CodeCache full-GC stalls (up to 139ms each).
+        listOf(
+            "-XX:MaxDirectMemorySize=128m",
+            "-Xms64m",
+            "-Xmx768m",
+            "-Xss512k",
+            "-XX:+UseG1GC",
+            "-XX:MaxGCPauseMillis=8",
+            "-XX:+ExplicitGCInvokesConcurrent",
+            "-XX:CICompilerCount=2",
+            "-XX:InitialCodeCacheSize=16m",
+            "-XX:ReservedCodeCacheSize=128m",
+            "-XX:+UseCompactObjectHeaders",
+            "-Djdk.nio.maxCachedBufferSize=65536",
+            "-Dkotlinx.coroutines.scheduler.core.pool.size=4",
+            "-Dkotlinx.coroutines.io.parallelism=8",
+            // Single 2880x1920 RGBA8 surface is ~22 MiB; 32m causes constant texture/glyph eviction.
+            "-Dskiko.gpu.resourceCacheLimit=192m",
+            "-Dorg.bytedeco.javacpp.maxPhysicalBytes=0",
+            "-Dorg.bytedeco.javacpp.maxBytes=0",
+        )
+    } else {
+        listOf(
+            "-XX:MaxDirectMemorySize=64m",
+            "-Xms16m",
+            "-Xmx384m",
+            "-Xss512k",
+            "-XX:+UseSerialGC",
+            "-XX:NewRatio=5",
+            "-XX:MaxNewSize=8m",
+            "-XX:MinHeapFreeRatio=5",
+            "-XX:MaxHeapFreeRatio=12",
+            "-XX:MinMetaspaceFreeRatio=5",
+            "-XX:MaxMetaspaceFreeRatio=15",
+            "-XX:TieredStopAtLevel=1",
+            "-XX:CICompilerCount=1",
+            "-XX:InitialCodeCacheSize=2m",
+            "-XX:ReservedCodeCacheSize=12m",
+            "-XX:TrimNativeHeapInterval=5000",
+            "-XX:+UseCompactObjectHeaders",
+            "-Djdk.nio.maxCachedBufferSize=65536",
+            "-Dkotlinx.coroutines.scheduler.core.pool.size=4",
+            "-Dkotlinx.coroutines.io.parallelism=8",
+            "-Dskiko.gpu.resourceCacheLimit=32m",
+            "-Dorg.bytedeco.javacpp.maxPhysicalBytes=0",
+            "-Dorg.bytedeco.javacpp.maxBytes=0",
+        )
+    }
 
 interface ArchiveOps {
     @get:Inject

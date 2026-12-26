@@ -4,14 +4,15 @@ import com.metrolist.desktop.state.app.AppState
 import com.metrolist.desktop.state.playback.PlayerState
 import com.metrolist.shared.ui.components.clearLiquidBackgroundArtCache
 import com.metrolist.shared.ui.player.clearFullscreenArtworkBleedCache
+import com.metrolist.shared.utils.isWindowsArm64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import org.jetbrains.skia.Graphics
 
 object SkiaCacheCleaner {
-    private const val RASTER_RESOURCE_CACHE_LIMIT_BYTES = 8 * 1024 * 1024
-    private const val FONT_CACHE_LIMIT_BYTES = 2 * 1024 * 1024
+    private val rasterResourceCacheLimitBytes = if (isWindowsArm64) 64 * 1024 * 1024 else 8 * 1024 * 1024
+    private val fontCacheLimitBytes = if (isWindowsArm64) 16 * 1024 * 1024 else 2 * 1024 * 1024
     private var pendingPurgeCount = 0
 
     fun schedulePurge() {
@@ -30,8 +31,18 @@ object SkiaCacheCleaner {
     }
 
     fun initialize() {
-        Graphics.resourceCacheTotalLimit = minOf(Graphics.resourceCacheTotalLimit, RASTER_RESOURCE_CACHE_LIMIT_BYTES)
-        Graphics.fontCacheLimit = minOf(Graphics.fontCacheLimit, FONT_CACHE_LIMIT_BYTES)
+        Graphics.resourceCacheTotalLimit =
+            if (isWindowsArm64) {
+                maxOf(Graphics.resourceCacheTotalLimit, rasterResourceCacheLimitBytes)
+            } else {
+                minOf(Graphics.resourceCacheTotalLimit, rasterResourceCacheLimitBytes)
+            }
+        Graphics.fontCacheLimit =
+            if (isWindowsArm64) {
+                maxOf(Graphics.fontCacheLimit, fontCacheLimitBytes)
+            } else {
+                minOf(Graphics.fontCacheLimit, fontCacheLimitBytes)
+            }
         AppState.scope.launch {
             PlayerState.player.currentSong.drop(1).collect {
                 if (pendingPurgeCount > 0) {
@@ -52,7 +63,9 @@ object SkiaCacheCleaner {
                         return@collect
                     }
                 }
-                Graphics.purgeResourceCache()
+                if (!isWindowsArm64) {
+                    Graphics.purgeResourceCache()
+                }
             }
         }
     }

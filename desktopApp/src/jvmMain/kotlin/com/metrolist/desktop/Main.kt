@@ -270,7 +270,6 @@ import com.metrolist.shared.utils.OsUtil
 import com.metrolist.shared.utils.PortableMode
 import com.metrolist.shared.utils.XdgUtils
 import com.metrolist.shared.utils.isCrashReportingAvailable
-import com.metrolist.shared.utils.isWindowsArm64
 import com.metrolist.shared.youtube.di.sharedModule
 import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
 import dev.nucleusframework.core.runtime.NucleusApp
@@ -1129,12 +1128,6 @@ private fun runDesktopApp(args: Array<String>) {
         property = System.getProperty("skiko.renderApi"),
         primaryAdapterName = { User32Extend.instance?.primaryDisplayAdapterName() },
     )?.let { System.setProperty("skiko.renderApi", it) }
-    if (isWindowsArm64 &&
-        System.getProperty("skiko.vsync.enabled") == null &&
-        System.getenv("SKIKO_VSYNC_ENABLED") == null
-    ) {
-        System.setProperty("skiko.vsync.enabled", "false")
-    }
     if (OsUtil.isMac) {
         System.setProperty("apple.awt.enableTemplateImages", "true")
         // Without this AppKit keeps the Aqua (light) title bar even in Dark Mode.

@@ -366,12 +366,18 @@ private fun rememberHomePagination(
     // Desktop mouse dragging and arrow keys scroll the list directly, without nested scroll events.
     LaunchedEffect(listState, connection) {
         if (!isDesktop) return@LaunchedEffect
-        var previous = listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
-        snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }.collect { position ->
-            if (position.first > previous.first || (position.first == previous.first && position.second > previous.second)) {
+        var prevIndex = listState.firstVisibleItemIndex
+        var prevOffset = listState.firstVisibleItemScrollOffset
+        snapshotFlow {
+            (listState.firstVisibleItemIndex.toLong() shl 32) or (listState.firstVisibleItemScrollOffset.toLong() and 0xffffffffL)
+        }.collect { packed ->
+            val index = (packed ushr 32).toInt()
+            val offset = packed.toInt()
+            if (index > prevIndex || (index == prevIndex && offset > prevOffset)) {
                 connection.recordForwardScroll()
             }
-            previous = position
+            prevIndex = index
+            prevOffset = offset
         }
     }
 
@@ -447,11 +453,19 @@ fun LazyListScope.renderHomeShelves(
         shelf.chipTitle?.let { title ->
             item(key = "${shelf.key}_chip_header", contentType = "home_chip_header") {
                 Box(
-                    Modifier.fillMaxWidth().animateItem(
-                        fadeInSpec = itemFadeInSpec ?: MaterialTheme.motionScheme.defaultEffectsSpec(),
-                        placementSpec = itemPlacementSpec ?: MaterialTheme.motionScheme.defaultSpatialSpec(),
-                        fadeOutSpec = itemFadeOutSpec ?: MaterialTheme.motionScheme.fastEffectsSpec(),
-                    ),
+                    Modifier
+                        .fillMaxWidth()
+                        .then(
+                            if (Settings.shared.isLowPowerModeActive) {
+                                Modifier
+                            } else {
+                                Modifier.animateItem(
+                                    fadeInSpec = itemFadeInSpec ?: MaterialTheme.motionScheme.defaultEffectsSpec(),
+                                    placementSpec = itemPlacementSpec ?: MaterialTheme.motionScheme.defaultSpatialSpec(),
+                                    fadeOutSpec = itemFadeOutSpec ?: MaterialTheme.motionScheme.fastEffectsSpec(),
+                                )
+                            },
+                        ),
                     contentAlignment = Alignment.TopCenter,
                 ) {
                     Column(
