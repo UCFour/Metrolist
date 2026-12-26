@@ -509,6 +509,7 @@ private fun PodcastArtwork(
         contentDescription = null,
         contentScale = ContentScale.Crop,
         modifier = modifier.clip(RoundedCornerShape(16.dp)),
+        highQuality = true,
     )
 }
 

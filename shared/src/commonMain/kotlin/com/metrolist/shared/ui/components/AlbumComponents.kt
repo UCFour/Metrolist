@@ -119,6 +119,7 @@ private fun AlbumHeaderArtwork(
         previewUrl = CollectionPreviews.album(album.id)?.thumbnail ?: album.thumbnail,
         modifier = Modifier.albumArtworkTransition(album.id, AlbumArtworkRole.Header, cornerRadius).then(modifier),
         contentScale = ContentScale.Crop,
+        highQuality = true,
     )
 }
 

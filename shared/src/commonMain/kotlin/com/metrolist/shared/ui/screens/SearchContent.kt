@@ -38,10 +38,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyListDefaults
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -438,8 +440,10 @@ private fun SearchEmptyState(
     }
 
     val listState = rememberLazyListState()
+    val desktopCacheWindow = remember { LazyLayoutCacheWindow(aheadFraction = 0.75f, behindFraction = 1f) }
     DragScrollableColumn(
         state = listState,
+        cacheWindow = if (isDesktop) desktopCacheWindow else LazyListDefaults.cacheWindow(listState),
         modifier = modifier.fillMaxWidth().desktopArrowScroll(listState),
         contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp + bottomContentPadding),
         verticalArrangement = Arrangement.spacedBy(24.dp),
@@ -741,8 +745,10 @@ private fun SearchSuggestionsList(
     val recommendedItems = suggestions?.visibleRecommendations().orEmpty().take(6)
 
     val listState = rememberLazyListState()
+    val desktopCacheWindow = remember { LazyLayoutCacheWindow(aheadFraction = 0.75f, behindFraction = 1f) }
     DragScrollableColumn(
         state = listState,
+        cacheWindow = if (isDesktop) desktopCacheWindow else LazyListDefaults.cacheWindow(listState),
         modifier =
             modifier
                 .fillMaxWidth()
@@ -1067,8 +1073,10 @@ private fun SearchResultsList(
         }
     }
 
+    val desktopCacheWindow = remember { LazyLayoutCacheWindow(aheadFraction = 0.75f, behindFraction = 1f) }
     DragScrollableColumn(
         state = listState,
+        cacheWindow = if (isDesktop) desktopCacheWindow else LazyListDefaults.cacheWindow(listState),
         modifier =
             modifier
                 .fillMaxWidth()

@@ -27,8 +27,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridDefaults
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
@@ -572,9 +574,11 @@ fun LibraryContent(
                     }
                     val reorderScrollConnection =
                         remember(reorderState) { LibraryReorderScrollConnection { reorderState.isAnyItemDragging } }
+                    val desktopCacheWindow = remember { LazyLayoutCacheWindow(aheadFraction = 0.75f, behindFraction = 1f) }
                     DragScrollableGrid(
                         columns = layout.columns,
                         state = scrollState,
+                        cacheWindow = if (isDesktop) desktopCacheWindow else LazyGridDefaults.cacheWindow(scrollState),
                         modifier =
                             Modifier
                                 .fillMaxSize()

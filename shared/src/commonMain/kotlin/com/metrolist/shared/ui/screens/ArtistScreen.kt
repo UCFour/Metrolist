@@ -1463,6 +1463,7 @@ private fun ArtistHeaderImage(
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
                 alignment = imageAlignment,
+                highQuality = true,
             )
             headerVideoLayer.invoke(Modifier.fillMaxSize())
             if (isWide) {
@@ -1503,6 +1504,7 @@ private fun ArtistHeaderImage(
                     contentScale = ContentScale.Crop,
                     alignment = imageAlignment,
                     onImageLoaded = { photoLoaded = it },
+                    highQuality = true,
                 )
             }
         }

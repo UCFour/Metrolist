@@ -29,6 +29,7 @@ fun PlaylistCoverImage(
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop,
     previewUrl: String? = null,
+    highQuality: Boolean = false,
 ) {
     val placeholder = painterResource(Res.drawable.logo)
     val coverModifier = modifier.background(MaterialTheme.colorScheme.secondaryContainer)
@@ -41,6 +42,7 @@ fun PlaylistCoverImage(
             contentScale = contentScale,
             error = placeholder,
             previewUrl = previewUrl,
+            highQuality = highQuality,
         )
     } else {
         Image(

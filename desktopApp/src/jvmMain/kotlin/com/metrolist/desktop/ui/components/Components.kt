@@ -191,6 +191,10 @@ internal fun AsyncImage(
                 filterQuality = filterQuality,
             )
         }
+        if (effectiveBlur == null && blur != null && blur.scrimColor.alpha > 0f) {
+            // Preserve the caller's contrast scrim when low-power mode bypasses the cached blur pass.
+            Box(Modifier.fillMaxSize().background(blur.scrimColor))
+        }
         if (hasError) {
             Icon(
                 MetrolistIcons.Default.BrokenImage,

@@ -350,6 +350,7 @@ private fun FullscreenSwipePreviewArtwork(url: String) {
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize(),
+            highQuality = true,
         )
         Box(
             Modifier

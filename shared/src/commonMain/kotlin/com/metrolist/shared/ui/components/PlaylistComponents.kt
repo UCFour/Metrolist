@@ -117,7 +117,7 @@ private fun PlaylistHeaderArtwork(
         }
 
         !playlist?.customThumbnail.isNullOrBlank() -> {
-            PlaylistCoverImage(url = playlist.customThumbnail, modifier = modifier)
+            PlaylistCoverImage(url = playlist.customThumbnail, modifier = modifier, highQuality = true)
         }
 
         playlist?.isLocal == true -> {
@@ -137,6 +137,7 @@ private fun PlaylistHeaderArtwork(
                 url = playlist?.thumbnail?.let(::highResolutionArtworkUrl),
                 previewUrl = previewThumbnail,
                 modifier = modifier,
+                highQuality = true,
             )
         }
     }
