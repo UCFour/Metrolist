@@ -130,6 +130,7 @@ val desktopMemoryJvmArgs =
             "-Xmx768m",
             "-Xss512k",
             "-XX:+UseG1GC",
+            "-XX:G1HeapRegionSize=2m",
             "-XX:MaxGCPauseMillis=8",
             "-XX:+ExplicitGCInvokesConcurrent",
             // 4 compiler threads (2 C1 + 2 C2) drain initial Compose/Skiko JIT queue across SQ1's 8 cores
