@@ -168,7 +168,6 @@ import com.metrolist.desktop.window.DesktopContentVisibility
 import com.metrolist.desktop.window.DesktopWindow
 import com.metrolist.desktop.window.DesktopWindowScope
 import com.metrolist.desktop.window.DisplayWakeLockEffect
-import com.metrolist.desktop.window.IconResources
 import com.metrolist.desktop.window.LinuxWindowFrame
 import com.metrolist.desktop.window.WindowFrame
 import com.metrolist.desktop.window.WindowFrameStyle
@@ -1262,6 +1261,13 @@ private fun runDesktopApp(args: Array<String>) {
                 helperDirectory.delete()
             }
 
+            // Apply content region before starting HomeState so HomeViewModel captures the resolved locale on first load.
+            GlobalYouTube.applyContentRegion(
+                contentCountry = settings.contentCountry,
+                contentLanguage = settings.contentLanguage,
+                systemLocale = systemJvmLocale,
+            )
+
             // Load independent HTTP/scrobble, storage index, playback, Home, and session state concurrently on IO.
             // Keep object initializers acyclic: PlayerState reads SongCacheManager/DownloadManager, which must not reach back to PlayerState.
             coroutineScope {
@@ -1272,11 +1278,6 @@ private fun runDesktopApp(args: Array<String>) {
                     )
                     LastFM.sessionKey = settings.lastFmSession.ifBlank { null }
                     ScrobbleSessions.restorePersistedAccounts()
-                    GlobalYouTube.applyContentRegion(
-                        contentCountry = settings.contentCountry,
-                        contentLanguage = settings.contentLanguage,
-                        systemLocale = systemJvmLocale,
-                    )
                 }
                 launch {
                     SongCacheManager.cacheDir
@@ -1293,11 +1294,6 @@ private fun runDesktopApp(args: Array<String>) {
                 launch {
                     if (settings.deviceConnectEnabled) DesktopDeviceConnect.manager
                     if (settings.listenTogetherEnabled) ListenTogetherState.listenTogetherManager
-                }
-                if (OsUtil.isWindows) {
-                    launch {
-                        listOf("previous.ico", "play.ico", "pause.ico", "next.ico").forEach { IconResources.toTempFile(it) }
-                    }
                 }
             }
         }

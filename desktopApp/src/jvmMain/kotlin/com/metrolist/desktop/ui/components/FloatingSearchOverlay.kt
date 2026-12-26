@@ -96,6 +96,7 @@ import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.YTItem
 import com.metrolist.shared.model.toSongItem
 import com.metrolist.shared.settings.BlockedContent
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.visibleRecommendations
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.blockInput
@@ -368,10 +369,16 @@ fun FloatingSearchOverlay(
                         },
                 shape = RoundedCornerShape(28.dp),
                 color = colorScheme.surfaceContainerHigh,
-                shadowElevation = 6.dp,
+                shadowElevation = if (Settings.shared.isLowPowerModeActive) 0.dp else 6.dp,
                 tonalElevation = 6.dp,
             ) {
-                Column(modifier = Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())) {
+                val contentModifier =
+                    if (Settings.shared.isLowPowerModeActive) {
+                        Modifier
+                    } else {
+                        Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
+                    }
+                Column(modifier = contentModifier) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically,

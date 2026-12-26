@@ -114,7 +114,8 @@ object AuthState {
         }
 
         PlayerState.refreshHistory()
-        HomeState.fetchHomeData()
+        // HomeViewModel observes sessionFlow and triggers the initial load and session-change reloads.
+        val _ = HomeState.uiState
     }
 
     fun fetchAccountInfo() {

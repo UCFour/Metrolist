@@ -29,6 +29,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -92,7 +93,9 @@ import com.sun.jna.platform.win32.WinUser
 import dev.nucleusframework.launcher.windows.TaskbarIconSource
 import dev.nucleusframework.launcher.windows.ThumbnailToolbarButton
 import dev.nucleusframework.launcher.windows.WindowsThumbnailToolbar
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -406,10 +409,17 @@ fun FrameWindowScope.WindowsWindowFrame(
             )
         }
 
-    val previousIcon = remember { TaskbarIconSource.FromFile(IconResources.toTempFile("previous.ico")) }
-    val playIcon = remember { TaskbarIconSource.FromFile(IconResources.toTempFile("play.ico")) }
-    val pauseIcon = remember { TaskbarIconSource.FromFile(IconResources.toTempFile("pause.ico")) }
-    val nextIcon = remember { TaskbarIconSource.FromFile(IconResources.toTempFile("next.ico")) }
+    val taskbarIcons by produceState<WindowsTaskbarIcons?>(initialValue = null) {
+        value =
+            withContext(Dispatchers.IO) {
+                WindowsTaskbarIcons(
+                    previous = TaskbarIconSource.FromFile(IconResources.toTempFile("previous.ico")),
+                    play = TaskbarIconSource.FromFile(IconResources.toTempFile("play.ico")),
+                    pause = TaskbarIconSource.FromFile(IconResources.toTempFile("pause.ico")),
+                    next = TaskbarIconSource.FromFile(IconResources.toTempFile("next.ico")),
+                )
+            }
+    }
 
     val previousTooltip by rememberUpdatedState(stringResource(Res.string.previous))
     val playTooltip by rememberUpdatedState(stringResource(Res.string.play))
@@ -474,6 +484,7 @@ fun FrameWindowScope.WindowsWindowFrame(
 
     LaunchedEffect(
         taskbar,
+        taskbarIcons,
         PlayerState.isPlaying,
         PlayerState.isPlaybackLoading,
         mediaControls,
@@ -482,17 +493,18 @@ fun FrameWindowScope.WindowsWindowFrame(
         pauseTooltip,
         nextTooltip,
     ) {
+        val icons = taskbarIcons ?: return@LaunchedEffect
         val paused = !PlayerState.isPlaying || PlayerState.isPlaybackLoading
         taskbar.setButtons(
             listOf(
-                ThumbnailToolbarButton(id = 0, tooltip = previousTooltip, icon = previousIcon, enabled = mediaControls.previous),
+                ThumbnailToolbarButton(id = 0, tooltip = previousTooltip, icon = icons.previous, enabled = mediaControls.previous),
                 ThumbnailToolbarButton(
                     id = 1,
                     tooltip = if (paused) playTooltip else pauseTooltip,
-                    icon = if (paused) playIcon else pauseIcon,
+                    icon = if (paused) icons.play else icons.pause,
                     enabled = mediaControls.playPause,
                 ),
-                ThumbnailToolbarButton(id = 2, tooltip = nextTooltip, icon = nextIcon, enabled = mediaControls.next),
+                ThumbnailToolbarButton(id = 2, tooltip = nextTooltip, icon = icons.next, enabled = mediaControls.next),
             ),
         )
     }
@@ -1045,6 +1057,13 @@ fun FrameWindowScope.WindowsMiniPlayerWindowFrame(
         content()
     }
 }
+
+private data class WindowsTaskbarIcons(
+    val previous: TaskbarIconSource,
+    val play: TaskbarIconSource,
+    val pause: TaskbarIconSource,
+    val next: TaskbarIconSource,
+)
 
 object IconResources {
     private val cache = mutableMapOf<String, String>()
