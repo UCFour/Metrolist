@@ -20,11 +20,12 @@ import com.metrolist.shared.utils.ArtworkSizingInterceptor
 import com.metrolist.shared.utils.PortableMode
 import com.metrolist.shared.utils.XdgUtils
 import com.metrolist.shared.utils.evictArtworkCache
+import com.metrolist.shared.utils.isWindowsArm64
 import kotlinx.coroutines.Dispatchers
 import okio.Path.Companion.toPath
 import java.io.File
 
-private const val MEMORY_CACHE_BYTES = 8L * 1024 * 1024
+private val MEMORY_CACHE_BYTES = if (isWindowsArm64) 24L * 1024 * 1024 else 8L * 1024 * 1024
 private const val MAX_CONCURRENT_IMAGE_DECODES = 2
 private const val MAX_CONCURRENT_IMAGE_FETCHES = 4
 

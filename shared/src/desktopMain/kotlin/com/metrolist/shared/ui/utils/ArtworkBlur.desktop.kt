@@ -1,6 +1,9 @@
 package com.metrolist.shared.ui.utils
 
+import androidx.compose.foundation.background
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import com.metrolist.shared.settings.Settings
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
@@ -40,12 +43,22 @@ data class ArtworkBlurStyle(
 actual fun Modifier.artworkBlur(
     radius: Dp,
     backgroundColor: Color,
-): Modifier = cachedArtworkBlur(ArtworkBlurStyle(radius, backgroundColor), RectangleShape)
+): Modifier =
+    if (Settings.shared.isLowPowerModeActive) {
+        background(backgroundColor)
+    } else {
+        cachedArtworkBlur(ArtworkBlurStyle(radius, backgroundColor), RectangleShape)
+    }
 
 fun Modifier.cachedArtworkBlur(
     style: ArtworkBlurStyle,
     shape: Shape,
-): Modifier = graphicsLayer().then(ArtworkBlurElement(style, shape))
+): Modifier =
+    if (Settings.shared.isLowPowerModeActive) {
+        clip(shape).background(style.backgroundColor)
+    } else {
+        graphicsLayer().then(ArtworkBlurElement(style, shape))
+    }
 
 private data class ArtworkBlurElement(
     val style: ArtworkBlurStyle,

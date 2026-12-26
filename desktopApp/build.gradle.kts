@@ -120,11 +120,13 @@ version = appVersion
 val linuxAppId = if (Regex("""\+[0-9a-f]{7,}$""").containsMatchIn(appVersion)) "com.metrolist.desktop.nightly" else "com.metrolist.desktop"
 extra["linuxAppId"] = linuxAppId
 
+val isWindowsArm64 = currentOperatingSystem.isWindows && isArm64
 val desktopMemoryJvmArgs =
     listOf(
         "-XX:MaxDirectMemorySize=64m",
-        "-Xms16m",
-        "-Xmx384m",
+        // Give Windows ARM64 (8GB RAM) slightly more heap headroom to reduce SerialGC pauses during scrolling.
+        if (isWindowsArm64) "-Xms64m" else "-Xms16m",
+        if (isWindowsArm64) "-Xmx640m" else "-Xmx384m",
         "-Xss512k",
         "-XX:+UseSerialGC",
         "-XX:NewRatio=5",

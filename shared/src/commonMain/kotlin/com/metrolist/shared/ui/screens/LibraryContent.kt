@@ -649,7 +649,7 @@ fun LibraryContent(
                             span = { GridItemSpan(if (isGridView) 1 else maxLineSpan) },
                         ) { index ->
                             val playlist = searchedAutoPlaylists[index]
-                            Box(Modifier.animateItem()) {
+                            Box(if (Settings.shared.isLowPowerModeActive) Modifier else Modifier.animateItem()) {
                                 itemContainer(
                                     HiddenLibraryItem(
                                         HiddenLibraryItemType.AUTO,

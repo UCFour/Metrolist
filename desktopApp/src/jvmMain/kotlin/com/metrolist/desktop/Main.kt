@@ -270,6 +270,7 @@ import com.metrolist.shared.utils.OsUtil
 import com.metrolist.shared.utils.PortableMode
 import com.metrolist.shared.utils.XdgUtils
 import com.metrolist.shared.utils.isCrashReportingAvailable
+import com.metrolist.shared.utils.isWindowsArm64
 import com.metrolist.shared.youtube.di.sharedModule
 import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
 import dev.nucleusframework.core.runtime.NucleusApp
@@ -770,6 +771,7 @@ private val uiDisposed = CompletableDeferred<Unit>()
 private val startup = DesktopStartup()
 private var startupJob: Job? = null
 private const val UI_DISPOSE_TIMEOUT_MS = 500L
+internal const val PERF_MODE_ARGUMENT = "--perf-mode"
 
 private fun showStartupErrorDialog(
     message: String,
@@ -848,7 +850,7 @@ private fun shutdownApp(onComplete: () -> Unit) {
             startupJob?.cancelAndJoin()
             val _ = runCatching { applicationScope.coroutineContext[Job]?.cancelAndJoin() }
             if (startup.initialized) {
-                val deviceConnectRelease = launch { val _ = runCatching { DesktopDeviceConnect.manager.release() } }
+                val deviceConnectRelease = launch { val _ = runCatching { DesktopDeviceConnect.releaseIfInitialized() } }
                 val _ = runCatching { PlayerState.release() }
                 val _ = runCatching { ComposeTrayManager.cleanup() }
                 val _ = runCatching { SongCacheManager.release() }
@@ -1109,11 +1111,15 @@ private fun runDesktopApp(args: Array<String>) {
         System.setProperty("org.bytedeco.javacpp.cachedir", File(XdgUtils.getXdgCacheHome(), "javacpp").path)
     }
     // Startup flags must not reach a running instance as its URL payload.
-    if (!DesktopSingleInstance.acquire(args.filterNot { it == MINIMIZED_ARGUMENT }.toTypedArray())) return
+    val perfModeRequested = PERF_MODE_ARGUMENT in args
+    if (!DesktopSingleInstance.acquire(args.filterNot { it == MINIMIZED_ARGUMENT || it == PERF_MODE_ARGUMENT }.toTypedArray())) return
     installGracefulShutdownSignals()
     DesktopBackupRestoreManager
         .applyPendingRestore(Settings.shared)
     val settings = Settings.shared
+    if (perfModeRequested) {
+        settings.forceLowPowerMode = true
+    }
     PlaybackNetworkStateStore.setOfflineMode(settings.offlineMode)
     desktopRenderApiOverride(
         choice = settings.desktopRenderBackend,
@@ -1123,6 +1129,12 @@ private fun runDesktopApp(args: Array<String>) {
         property = System.getProperty("skiko.renderApi"),
         primaryAdapterName = { User32Extend.instance?.primaryDisplayAdapterName() },
     )?.let { System.setProperty("skiko.renderApi", it) }
+    if (isWindowsArm64 &&
+        System.getProperty("skiko.vsync.enabled") == null &&
+        System.getenv("SKIKO_VSYNC_ENABLED") == null
+    ) {
+        System.setProperty("skiko.vsync.enabled", "false")
+    }
     if (OsUtil.isMac) {
         System.setProperty("apple.awt.enableTemplateImages", "true")
         // Without this AppKit keeps the Aqua (light) title bar even in Dark Mode.
@@ -1285,8 +1297,8 @@ private fun runDesktopApp(args: Array<String>) {
                     HomeState.uiState
                 }
                 launch {
-                    DesktopDeviceConnect.manager
-                    ListenTogetherState.listenTogetherManager
+                    if (settings.deviceConnectEnabled) DesktopDeviceConnect.manager
+                    if (settings.listenTogetherEnabled) ListenTogetherState.listenTogetherManager
                 }
                 if (OsUtil.isWindows) {
                     launch {

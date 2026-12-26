@@ -81,6 +81,7 @@ import coil3.request.SuccessResult
 import coil3.size.Scale
 import com.metrolist.shared.api.artwork.YouTubeCanvasClip
 import com.metrolist.shared.settings.PlayerBackgroundStyle
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.ArtworkCropRect
 import com.metrolist.shared.ui.components.BlurredArtworkBackground
 import com.metrolist.shared.ui.components.LiquidBackground
@@ -808,7 +809,8 @@ fun PlayerGradientBackground(
     active: Boolean = true,
     content: @Composable () -> Unit = {},
 ) {
-    val stops = rememberAnimatedGradientStops(remember(colors) { playerGradientStops(colors) }, animate, active)
+    val effectiveAnimate = animate && !Settings.shared.isLowPowerModeActive
+    val stops = rememberAnimatedGradientStops(remember(colors) { playerGradientStops(colors) }, effectiveAnimate, active)
     Box(
         modifier.fillMaxSize().drawBehind {
             val colorStops = stops()

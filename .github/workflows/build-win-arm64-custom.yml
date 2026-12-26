@@ -1,0 +1,163 @@
+name: Build Windows ARM64 (Custom SQ1)
+
+on:
+  workflow_dispatch:
+    inputs:
+      verify_packaging:
+        description: Run packaging integrity verification checks
+        required: false
+        default: true
+        type: boolean
+      run_tests:
+        description: Run :desktopApp:jvmTest before packaging
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: win-arm64-custom-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-win-arm64:
+    name: Portable Windows ARM64 ZIP
+    runs-on: windows-11-arm
+    timeout-minutes: 90
+    env:
+      PACKAGE_ZIP: dist/Metrolist-Desktop-Windows-arm64.zip
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Prepare desktop FFmpeg (windows-arm64)
+        uses: ./.github/actions/desktop-ffmpeg
+        with:
+          platform: windows-arm64
+
+      - name: Prepare CI Gradle (JDK 25 + Gradle cache)
+        uses: ./.github/actions/prepare-ci-gradle
+        with:
+          cache-scope: desktop-windows-arm64-custom
+          persist-configuration-cache: 'false'
+
+      - name: Generate installer icons
+        uses: ./.github/actions/generate-icons
+
+      - name: Set up .NET 10 SDK
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: metro-wv2-helper/global.json
+
+      - name: Cache NuGet packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('metro-wv2-helper/global.json', 'metro-wv2-helper/**/*.csproj') }}
+
+      - name: Cache native Rust toolchain
+        uses: ./.github/actions/cache-rust-toolchain
+
+      - name: Install Rust 1.100.1 for ARM64 WebView
+        shell: pwsh
+        run: |
+          if (-not (Get-Command rustup -ErrorAction SilentlyContinue)) {
+            Invoke-WebRequest -Uri https://static.rust-lang.org/rustup/dist/aarch64-pc-windows-msvc/rustup-init.exe -OutFile "$env:RUNNER_TEMP\rustup-init.exe"
+            & "$env:RUNNER_TEMP\rustup-init.exe" -y --default-toolchain none --profile minimal
+            if ($LASTEXITCODE -ne 0) { throw "rustup-init failed" }
+            Add-Content $env:GITHUB_PATH "$env:USERPROFILE\.cargo\bin"
+            $env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"
+          }
+          rustup toolchain install 1.100.1 --profile minimal --no-self-update
+          if ($LASTEXITCODE -ne 0) { throw "Rust toolchain install failed" }
+
+      - name: Build Windows ARM64 login helper
+        shell: pwsh
+        working-directory: metro-wv2-helper
+        run: |
+          $output = "../desktopApp/src/desktopMain/resources/windows"
+          dotnet publish "metro-wv2-helper.csproj" `
+            --configuration Release `
+            --runtime win-arm64 `
+            --self-contained true `
+            --output $output `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:DebugType=None `
+            -p:DebugSymbols=false `
+            -p:PublishReadyToRun=true
+          if ($LASTEXITCODE -ne 0) { throw "Windows login helper build failed with exit code $LASTEXITCODE" }
+          $helper = Join-Path $output "metro-wv2-helper.exe"
+          if (-not (Test-Path $helper -PathType Leaf)) { throw "Windows login helper was not produced at $helper" }
+
+      - name: Build unsigned portable Windows ARM64 ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -f "$PACKAGE_ZIP" dist/Metrolist-Desktop-Windows.zip
+          extra_tasks=()
+          if [[ '${{ inputs.run_tests }}' == 'true' ]]; then
+            extra_tasks+=(:desktopApp:jvmTest)
+          fi
+          ./gradlew "${extra_tasks[@]}" \
+            :desktopApp:assembleWindowsRelease \
+            -Pmetrolist.debug=false \
+            -Pmetrolist.verifyPackaging=${{ inputs.verify_packaging }} \
+            -Pmetrolist.desktop.arch=aarch64 \
+            --no-daemon \
+            --no-configuration-cache
+          if [[ "dist/Metrolist-Desktop-Windows.zip" != "$PACKAGE_ZIP" ]]; then
+            mv dist/Metrolist-Desktop-Windows.zip "$PACKAGE_ZIP"
+          fi
+
+      - name: Verify ARM64 portable ZIP contents and PE architecture
+        shell: pwsh
+        run: |
+          $archive = $env:PACKAGE_ZIP
+          if (-not (Test-Path $archive)) { throw "Missing $archive" }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $archive))
+          try {
+            $manifest = $zip.Entries | Where-Object FullName -eq "install-manifest.json"
+            $launcher = $zip.Entries | Where-Object FullName -eq "Metrolist.exe"
+            $helper = @($zip.Entries | Where-Object { $_.FullName -match '(^|/)resources/(windows/)?metro-wv2-helper\.exe$' })
+            $helperChecksum = @($zip.Entries | Where-Object { $_.FullName -match '(^|/)resources/(windows/)?metro-wv2-helper\.exe\.sha256$' })
+            $jvm = $zip.Entries | Where-Object { $_.FullName -match '(^|/)runtime/bin/server/jvm\.dll$' }
+            if ($null -eq $manifest) { throw "Portable ZIP is missing install-manifest.json" }
+            if ($null -eq $launcher) { throw "Portable ZIP is missing Metrolist.exe" }
+            if ($helper.Count -ne 1) { throw "Portable ZIP must contain exactly one login helper, found $($helper.Count)" }
+            if ($helperChecksum.Count -ne 1) { throw "Portable ZIP must contain exactly one login helper checksum, found $($helperChecksum.Count)" }
+            if ($null -eq $jvm) { throw "Portable ZIP is missing the Java runtime" }
+            foreach ($entry in @($launcher, $jvm, $helper[0])) {
+              $stream = $entry.Open()
+              try {
+                $bytes = New-Object byte[] 4096
+                $null = $stream.Read($bytes, 0, $bytes.Length)
+                $offset = [BitConverter]::ToInt32($bytes, 0x3C)
+                $machine = [BitConverter]::ToUInt16($bytes, $offset + 4).ToString("X4")
+              } finally {
+                $stream.Dispose()
+              }
+              if ($machine -ne "AA64") { throw "$($entry.FullName) targets machine $machine, expected AA64" }
+            }
+            $reader = New-Object IO.StreamReader($manifest.Open())
+            try { $architecture = ($reader.ReadToEnd() | ConvertFrom-Json).architecture } finally { $reader.Dispose() }
+            if ($architecture -ne "aarch64") { throw "install-manifest.json names $architecture, expected aarch64" }
+            Write-Host "Verified $archive (AA64 / aarch64, $([math]::Round((Get-Item $archive).Length / 1MB, 1)) MB)"
+          } finally {
+            $zip.Dispose()
+          }
+
+      - name: Upload portable Windows ARM64 ZIP artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Metrolist-Desktop-Windows-arm64-SQ1
+          path: dist/Metrolist-Desktop-Windows-arm64.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

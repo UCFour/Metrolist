@@ -41,6 +41,12 @@ internal fun desktopRenderApiOverride(
     val backends = desktopRenderBackends(osName, osArch)
     val selected = backends.firstOrNull { it.name == choice } ?: DesktopRenderBackend.AUTO
     if (selected != DesktopRenderBackend.AUTO) return selected.name
+    val windows = osName.startsWith("Windows", ignoreCase = true)
+    val arm64 = osArch.equals("aarch64", ignoreCase = true) || osArch.equals("arm64", ignoreCase = true)
+    // Pin DIRECT3D explicitly on Windows ARM64 (Skiko maps DIRECT3D to D3D12 on Windows; OpenGL is excluded on ARM64).
+    if (windows && arm64 && DesktopRenderBackend.DIRECT3D in backends) {
+        return DesktopRenderBackend.DIRECT3D.name
+    }
     if (DesktopRenderBackend.DIRECT3D !in backends || DesktopRenderBackend.OPENGL !in backends) return null
     return DesktopRenderBackend.OPENGL.name.takeIf { primaryAdapterName()?.matches(direct3dArtifactAdapter) == true }
 }

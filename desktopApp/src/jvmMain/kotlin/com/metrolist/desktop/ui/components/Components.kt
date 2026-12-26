@@ -123,6 +123,10 @@ internal fun AsyncImage(
     blur: ArtworkBlurStyle? = null,
 ) {
     val context = LocalPlatformContext.current
+    val lowPowerMode = Settings.shared.isLowPowerModeActive
+    val effectiveMaxDecodeWidth =
+        if (lowPowerMode) (maxDecodeWidth?.coerceAtMost(256) ?: 256) else maxDecodeWidth
+    val effectiveBlur = if (lowPowerMode) null else blur
     val canonicalUrl = remember(url) { canonicalArtworkUrl(url) }
 
     val saturationFilter =
@@ -135,13 +139,13 @@ internal fun AsyncImage(
         }
 
     val imageModifier =
-        if (blur != null) {
-            modifier.cachedArtworkBlur(blur, if (url.isBlank()) RectangleShape else shape)
+        if (effectiveBlur != null) {
+            modifier.cachedArtworkBlur(effectiveBlur, if (url.isBlank()) RectangleShape else shape)
         } else {
             modifier.clip(shape)
         }
     if (url.isBlank()) {
-        val backgroundModifier = if (blur == null) modifier else imageModifier
+        val backgroundModifier = if (effectiveBlur == null) modifier else imageModifier
         Box(
             backgroundModifier.background(MaterialTheme.colorScheme.surfaceVariant, shape),
             contentAlignment = Alignment.Center,
@@ -151,16 +155,17 @@ internal fun AsyncImage(
         return
     }
     val previewImage = artworkPreview?.image
-    val previewPainter = remember(previewImage, context) { previewImage?.asPainter(context, FilterQuality.Medium) }
+    val filterQuality = if (lowPowerMode) FilterQuality.Low else FilterQuality.Medium
+    val previewPainter = remember(previewImage, context, filterQuality) { previewImage?.asPainter(context, filterQuality) }
     val model =
-        remember(url, maxDecodeWidth, context) {
-            if (maxDecodeWidth == null) {
+        remember(url, effectiveMaxDecodeWidth, context) {
+            if (effectiveMaxDecodeWidth == null) {
                 url
             } else {
                 ImageRequest
                     .Builder(context)
                     .data(url)
-                    .size(maxDecodeWidth, maxDecodeWidth)
+                    .size(effectiveMaxDecodeWidth, effectiveMaxDecodeWidth)
                     .build()
             }
         }
@@ -181,7 +186,7 @@ internal fun AsyncImage(
                 },
                 onError = { hasError = true },
                 colorFilter = saturationFilter,
-                filterQuality = FilterQuality.Medium,
+                filterQuality = filterQuality,
             )
         }
         if (hasError) {

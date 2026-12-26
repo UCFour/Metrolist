@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.settings.Settings
 import org.jetbrains.skia.ImageFilter
 import org.jetbrains.skia.RuntimeEffect
 import org.jetbrains.skia.RuntimeShaderBuilder
@@ -110,7 +111,7 @@ actual fun Modifier.queueVerticalBlur(
     maxRadius: Dp,
     enabled: Boolean,
 ): Modifier {
-    if (!enabled) return this
+    if (!enabled || Settings.shared.isLowPowerModeActive) return this
     val density = LocalDensity.current
     val effectH = desktopProgressiveEffectH ?: return this
     val effectV = desktopProgressiveEffectV ?: return this
@@ -138,7 +139,7 @@ actual fun Modifier.artworkHorizontalProgressiveBlur(
     maxRadius: Dp,
     enabled: Boolean,
 ): Modifier {
-    if (!enabled) return this
+    if (!enabled || Settings.shared.isLowPowerModeActive) return this
     val density = LocalDensity.current
     val effectH = desktopProgressiveHorizontalEffectH ?: return this
     val effectV = desktopProgressiveHorizontalEffectV ?: return this
@@ -174,7 +175,7 @@ actual fun Modifier.artworkVerticalProgressiveBlur(
     maxRadius: Dp,
     enabled: Boolean,
 ): Modifier {
-    if (!enabled) return this
+    if (!enabled || Settings.shared.isLowPowerModeActive) return this
     val density = LocalDensity.current
     val effectH = desktopProgressiveVerticalEffectH ?: return this
     val effectV = desktopProgressiveVerticalEffectV ?: return this

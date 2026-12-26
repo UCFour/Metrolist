@@ -82,6 +82,10 @@ actual val isPullToRefreshSupported: Boolean = false
 
 actual val isDesktop: Boolean = true
 
+actual val isWindowsArm64: Boolean =
+    OsUtil.isWindows &&
+        System.getProperty("os.arch").orEmpty().lowercase().let { it.contains("aarch64") || it.contains("arm64") }
+
 // Windows rounds Swing timer delays up to its ~15.6 ms tick, so pacing would miss vsyncs and halve the frame rate.
 actual val pacesLyricsFrames: Boolean = !OsUtil.isWindows
 

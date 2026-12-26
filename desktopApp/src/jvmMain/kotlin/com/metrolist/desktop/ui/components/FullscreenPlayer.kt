@@ -467,7 +467,21 @@ private fun FullscreenBackdropLayer(
     playerBackgroundStyle: PlayerBackgroundStyle,
     seedColor: Color,
 ) {
-    when (playerBackgroundStyle) {
+    val effectiveStyle =
+        if (Settings.shared.isLowPowerModeActive) {
+            when (playerBackgroundStyle) {
+                PlayerBackgroundStyle.ANIMATED_GRADIENT,
+                PlayerBackgroundStyle.LIQUID,
+                -> PlayerBackgroundStyle.GRADIENT
+
+                PlayerBackgroundStyle.BLURRED_ARTWORK -> PlayerBackgroundStyle.SOLID
+
+                else -> playerBackgroundStyle
+            }
+        } else {
+            playerBackgroundStyle
+        }
+    when (effectiveStyle) {
         PlayerBackgroundStyle.GRADIENT -> {
             PlayerGradientBackground(
                 getGradientColors(seedColor),
