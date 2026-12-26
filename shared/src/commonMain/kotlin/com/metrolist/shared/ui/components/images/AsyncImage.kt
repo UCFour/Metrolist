@@ -46,14 +46,16 @@ fun AsyncImage(
     saturation: Float = 1f,
     showPlaceholderBackground: Boolean = true,
     onImageLoaded: ((Boolean) -> Unit)? = null,
+    highQuality: Boolean = false,
 ) {
     val context = LocalPlatformContext.current
     val lowPowerMode = Settings.shared.isLowPowerModeActive
     val sizeResolver = rememberConstraintsSizeResolver()
     val preview = rememberCachedArtworkPreview(url, previewUrl)
     val decodeScale = if (contentScale == ContentScale.Fit || contentScale == ContentScale.Inside) Scale.FIT else Scale.FILL
+    val lowPowerSizePx = if (highQuality) 720 else 256
     val request =
-        remember(url, context, sizeResolver, decodeScale, preview, lowPowerMode) {
+        remember(url, context, sizeResolver, decodeScale, preview, lowPowerMode, lowPowerSizePx) {
             ImageRequest
                 .Builder(context)
                 .data(url)
@@ -61,7 +63,7 @@ fun AsyncImage(
                 .error(preview?.second?.image)
                 .apply {
                     if (lowPowerMode) {
-                        size(Size(256, 256))
+                        size(Size(lowPowerSizePx, lowPowerSizePx))
                         precision(Precision.INEXACT)
                     } else {
                         size(sizeResolver)
@@ -75,8 +77,8 @@ fun AsyncImage(
             model = request,
             contentScale = contentScale,
             // A cached cover can be several times larger than its slot, and Low skips mipmaps on Skia.
-            // In low-power mode artwork is already capped to 256px, so Low avoids extra GPU filtering cost.
-            filterQuality = if (lowPowerMode) FilterQuality.Low else FilterQuality.Medium,
+            // In low-power mode list thumbnails are capped to 256px (Low), while hero/fullscreen artwork uses 720px (Medium).
+            filterQuality = if (lowPowerMode && !highQuality) FilterQuality.Low else FilterQuality.Medium,
         )
     ShareMiniPlayerArtwork(url, painter)
     if (onImageLoaded != null) {

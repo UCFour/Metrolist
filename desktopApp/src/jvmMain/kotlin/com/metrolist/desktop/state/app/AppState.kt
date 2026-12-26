@@ -32,6 +32,7 @@ import com.metrolist.shared.ui.settings.SettingsPageId
 import com.metrolist.shared.update.UPDATE_CHANNEL_NIGHTLY
 import com.metrolist.shared.update.UPDATE_CHANNEL_STABLE
 import com.metrolist.shared.utils.OsUtil
+import com.metrolist.shared.utils.isWindowsArm64
 import com.metrolist.shared.utils.tryOpenUrl
 import dev.nucleusframework.share.ShareException
 import dev.nucleusframework.share.ShareSheet
@@ -59,6 +60,7 @@ object AppState {
 
     private val updateInitialization: Job =
         scope.launch {
+            if (isWindowsArm64) delay(3_000L)
             applyReleases(DesktopUpdateManager.cachedReleases())
             if (Settings.shared.checkForUpdates &&
                 desktopUpdateCheckIsDue(Settings.shared.lastUpdateCheckAttemptTimestamp, System.currentTimeMillis())

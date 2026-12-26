@@ -700,6 +700,7 @@ private fun FocusModeMiniplayer(
                 modifier = Modifier.fillMaxSize(),
                 shape = RoundedCornerShape(0.dp),
                 contentScale = ContentScale.Crop,
+                highQuality = true,
                 blur =
                     if (!OsUtil.isLinux && showControls) {
                         ArtworkBlurStyle(radius = 16.dp, backgroundColor = Color.Black)

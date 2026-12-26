@@ -270,6 +270,7 @@ import com.metrolist.shared.utils.OsUtil
 import com.metrolist.shared.utils.PortableMode
 import com.metrolist.shared.utils.XdgUtils
 import com.metrolist.shared.utils.isCrashReportingAvailable
+import com.metrolist.shared.utils.isWindowsArm64
 import com.metrolist.shared.youtube.di.sharedModule
 import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
 import dev.nucleusframework.core.runtime.NucleusApp
@@ -282,6 +283,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -1393,25 +1395,28 @@ private fun runDesktopApp(args: Array<String>) {
         backendReady = true
         if (ComposeTrayManager.isHiddenAtStart) startup.frameDrawn(backendReady = true)
         startup.appFrame.await()
-        DesktopAutomaticBackupScheduler.start(applicationScope)
-        applicationScope.launch(Dispatchers.IO) {
-            try {
-                SongCacheManager.reconcileStorage()
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                AppLogger.warning("Main", "Failed to reconcile song cache", error)
-            }
-        }
-        applicationScope.launch(Dispatchers.IO) {
-            if (settings.desktopOnboardingComplete) SentryManager.initialize()
-            SentryManager.reportPlaybackClientStats()
-        }
-        applicationScope.launch {
-            observeDiscordInitialization { DiscordRpcManager.init(GlobalYouTube.client) }
-        }
         SkiaCacheCleaner.initialize()
         NativeMemoryTrimmer.initialize()
+        applicationScope.launch(Dispatchers.IO) {
+            if (isWindowsArm64) delay(2_500L)
+            DesktopAutomaticBackupScheduler.start(applicationScope)
+            launch {
+                try {
+                    SongCacheManager.reconcileStorage()
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    AppLogger.warning("Main", "Failed to reconcile song cache", error)
+                }
+            }
+            launch {
+                if (settings.desktopOnboardingComplete) SentryManager.initialize()
+                SentryManager.reportPlaybackClientStats()
+            }
+            applicationScope.launch {
+                observeDiscordInitialization { DiscordRpcManager.init(GlobalYouTube.client) }
+            }
+        }
     }
 
     if (WaylandScale.isWayland() && !Settings.shared.waylandDefaultFrameApplied) {
@@ -1468,6 +1473,7 @@ private fun runDesktopApp(args: Array<String>) {
                 }
             }
             startup.appFrame.await()
+            if (isWindowsArm64) delay(2_000L)
             if (!OsUtil.isMac) withContext(Dispatchers.IO) { DesktopUrlHandler.install() }
             DesktopUrlHandler.onUiReady()
         }
@@ -1905,6 +1911,7 @@ private fun runDesktopApp(args: Array<String>) {
             LaunchedEffect(awtFrame, taoWindow) {
                 ComposeTrayManager.attachWindow(windowState, awtFrame, taoWindow)
                 startup.appFrame.await()
+                if (isWindowsArm64) delay(2_000L)
                 TaskbarProgressManager.initialize(awtFrame)
             }
 

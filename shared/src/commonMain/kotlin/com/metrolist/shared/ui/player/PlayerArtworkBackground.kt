@@ -660,6 +660,7 @@ private fun LandscapeFullscreenThumbnailBackground(
                                         drawRect(brush = artworkFadeMask, blendMode = BlendMode.DstIn)
                                     },
                             contentScale = ContentScale.Crop,
+                            highQuality = true,
                         )
                     }
                 } else {
@@ -675,6 +676,7 @@ private fun LandscapeFullscreenThumbnailBackground(
                                     drawRect(brush = artworkFadeMask, blendMode = BlendMode.DstIn)
                                 },
                         contentScale = ContentScale.Crop,
+                        highQuality = true,
                     )
                 }
             }

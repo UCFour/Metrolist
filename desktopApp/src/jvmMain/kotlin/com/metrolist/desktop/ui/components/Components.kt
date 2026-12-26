@@ -121,11 +121,13 @@ internal fun AsyncImage(
     artworkPreview: PlayerArtworkPreview? = null,
     saturation: Float = 1f,
     blur: ArtworkBlurStyle? = null,
+    highQuality: Boolean = false,
 ) {
     val context = LocalPlatformContext.current
     val lowPowerMode = Settings.shared.isLowPowerModeActive
+    val lowPowerCap = if (highQuality) 720 else 256
     val effectiveMaxDecodeWidth =
-        if (lowPowerMode) (maxDecodeWidth?.coerceAtMost(256) ?: 256) else maxDecodeWidth
+        if (lowPowerMode) (maxDecodeWidth?.coerceAtMost(lowPowerCap) ?: lowPowerCap) else maxDecodeWidth
     val effectiveBlur = if (lowPowerMode) null else blur
     val canonicalUrl = remember(url) { canonicalArtworkUrl(url) }
 
@@ -155,7 +157,7 @@ internal fun AsyncImage(
         return
     }
     val previewImage = artworkPreview?.image
-    val filterQuality = if (lowPowerMode) FilterQuality.Low else FilterQuality.Medium
+    val filterQuality = if (lowPowerMode && !highQuality) FilterQuality.Low else FilterQuality.Medium
     val previewPainter = remember(previewImage, context, filterQuality) { previewImage?.asPainter(context, filterQuality) }
     val model =
         remember(url, effectiveMaxDecodeWidth, context) {

@@ -240,6 +240,7 @@ fun FullscreenPlayerContent(
                                 .clip(RoundedCornerShape(28.dp))
                                 .shadow(24.dp, RoundedCornerShape(28.dp)),
                         contentScale = ContentScale.Crop,
+                        highQuality = true,
                     )
                 }
                 FullscreenControlsOverlay(

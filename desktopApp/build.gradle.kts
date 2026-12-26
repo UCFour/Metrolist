@@ -133,7 +133,9 @@ val desktopMemoryJvmArgs =
             "-XX:+UseG1GC",
             "-XX:MaxGCPauseMillis=8",
             "-XX:+ExplicitGCInvokesConcurrent",
-            "-XX:CICompilerCount=2",
+            // 4 compiler threads (2 C1 + 2 C2) drain initial Compose/Skiko JIT queue across SQ1's 8 cores
+            // without starving UI, cutting the 10-15s cold-start settling period.
+            "-XX:CICompilerCount=4",
             "-XX:InitialCodeCacheSize=16m",
             "-XX:ReservedCodeCacheSize=128m",
             "-XX:+UseCompactObjectHeaders",
@@ -990,10 +992,13 @@ afterEvaluate {
         }
         if (name.startsWith("createReleaseDistributable") || name.startsWith("packageRelease")) {
             launcherJvmArgs.addAll(
-                "-Dmetrolist.cds.cache=$cdsCache",
-                "-Xshare:auto",
-                "-XX:+VerifySharedSpaces",
-                "-XX:+AutoCreateSharedArchive",
+                buildList {
+                    add("-Dmetrolist.cds.cache=$cdsCache")
+                    add("-Xshare:auto")
+                    // Skip per-boot CRC32 archive verification on Windows ARM64 to cut cold-start latency.
+                    if (!isWindowsArm64) add("-XX:+VerifySharedSpaces")
+                    add("-XX:+AutoCreateSharedArchive")
+                },
             )
             val cache = cdsCache
             launcherJvmArgs.add(sentryBundleId.map { "-XX:SharedArchiveFile=$cache/appcds-$it.jsa" })

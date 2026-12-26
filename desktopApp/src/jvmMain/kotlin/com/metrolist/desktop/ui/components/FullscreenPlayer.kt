@@ -596,6 +596,7 @@ private fun BleedingArtwork(
                     artworkPreview = PlayerState.artworkPreview.takeIf { url == PlayerState.currentArtworkUrl },
                     modifier = Modifier.fillMaxSize().alpha(if (hasAnimatedFrame) 0f else 1f),
                     contentScale = ContentScale.Crop,
+                    highQuality = true,
                 )
             }
             AnimatedCover(
