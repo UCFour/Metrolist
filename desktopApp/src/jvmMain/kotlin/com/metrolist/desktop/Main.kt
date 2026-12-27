@@ -1182,7 +1182,6 @@ private fun runDesktopApp(args: Array<String>) {
             "update=${javaVersion.update()} patch=${javaVersion.patch()}",
     )
     AppLogger.info("Main", "App Version: ${BuildConfig.APP_VERSION}")
-    WindowsTrustStore.installAsDefault()
     if (settings.enableLogging && System.getProperty("skiko.hardwareInfo.enabled") == null) {
         System.setProperty("skiko.hardwareInfo.enabled", "true")
     }
@@ -1209,6 +1208,9 @@ private fun runDesktopApp(args: Array<String>) {
                 exitProcess(1)
             }
             startup.trace("runtime")
+            // Install Windows root certificates on Dispatchers.IO before Koin/HTTP clients initialize,
+            // overlapping the Windows-ROOT CryptoAPI read with initial window creation.
+            WindowsTrustStore.installAsDefault()
             if (settings.enableLogging) {
                 val runtime = ManagementFactory.getRuntimeMXBean()
                 AppLogger.info(
